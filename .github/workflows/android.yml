@@ -20,6 +20,38 @@ jobs:
           java-version: '17'
       - name: Descomprimir proyecto
         run: unzip -q EnjambreCuantico_ProyectoAndroid.zip
+      - name: Igualar versiones Java y Kotlin
+        working-directory: EnjambreCuantico
+        run: |
+          if [ -f app/build.gradle.kts ]; then
+            cat >> app/build.gradle.kts <<'EOF'
+
+          // Compatibilidad: compilar Java y Kotlin con JVM 17
+          tasks.withType<org.gradle.api.tasks.compile.JavaCompile>().configureEach {
+              sourceCompatibility = "17"
+              targetCompatibility = "17"
+          }
+          tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+              kotlinOptions.jvmTarget = "17"
+          }
+          EOF
+          elif [ -f app/build.gradle ]; then
+            cat >> app/build.gradle <<'EOF'
+
+          // Compatibilidad: compilar Java y Kotlin con JVM 17
+          tasks.withType(JavaCompile).configureEach {
+              sourceCompatibility = JavaVersion.VERSION_17
+              targetCompatibility = JavaVersion.VERSION_17
+          }
+          tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
+              kotlinOptions.jvmTarget = "17"
+          }
+          EOF
+          else
+            echo "No encuentro app/build.gradle ni app/build.gradle.kts"
+            find . -maxdepth 3 -name 'build.gradle*' -print
+            exit 1
+          fi
       - name: Compilar APK
         working-directory: EnjambreCuantico
         run: |
